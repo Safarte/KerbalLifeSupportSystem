@@ -15,7 +15,7 @@ MonoBehaviour:
   StagingPaths:
   - Deploy/KerbalLifeSupportSystem
   possibleFolders:
-  - Assets\KerbalLifeSupportSystem
+  - Assets/KerbalLifeSupportSystem
 --- !u!114 &-7160133132852108748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -80,7 +80,7 @@ MonoBehaviour:
   m_Name: CopyFolderDatum
   m_EditorClassIdentifier: ksp2community.ksp2unitytools.editor::Ksp2UnityTools.Editor.Modding.Thunderkit.CopyFolderDatum
   StagingPaths: []
-  sourcePath: Assets\KerbalLifeSupportSystem/Copied
+  sourcePath: Assets/KerbalLifeSupportSystem/Copied
   destinationPath: Deploy/KerbalLifeSupportSystem
 --- !u!114 &8182579742924157827
 MonoBehaviour:
@@ -98,5 +98,5 @@ MonoBehaviour:
   Author: nobody
   Name: 
   Description: Kerbals need their Snacks.
-  Version: 0.8.0
+  Version: 0.8.1
   Dependencies: []

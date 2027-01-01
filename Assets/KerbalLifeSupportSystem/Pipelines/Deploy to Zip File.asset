@@ -43,6 +43,7 @@ MonoBehaviour:
   - {fileID: -6127746035373386637}
   - {fileID: 1364306985822341582}
   - {fileID: -1996584594684659336}
+  - {fileID: 555555555555555555}
   - {fileID: 6868682071675389266}
   - {fileID: 6813967003423268495}
   QuickAccess: 0
@@ -59,6 +60,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad179729e04b422daea3ee07de05152c, type: 3}
   m_Name: StageGeneratedTextAssets
   m_EditorClassIdentifier: ksp2community.ksp2unitytools.editor::Ksp2UnityTools.Editor.Modding.Thunderkit.StageGeneratedTextAssets
+  Active: 1
+--- !u!114 &555555555555555555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d85df023f3f4d0bbf45bb31341214dd, type: 3}
+  m_Name: StageAddressablesMetadata
+  m_EditorClassIdentifier: 
   Active: 1
 --- !u!114 &2698680787359229046
 MonoBehaviour:

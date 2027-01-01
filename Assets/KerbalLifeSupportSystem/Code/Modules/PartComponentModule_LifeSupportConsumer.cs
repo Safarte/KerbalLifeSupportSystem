@@ -108,34 +108,33 @@ namespace KerbalLifeSupportSystem.Modules
             // Products
             for (var i = 0; i < _currentProductUnits.Length; ++i)
             {
-                // Find product resource scale setting
-                var outputName = _dataLifeSupportConsumer.LifeSupportDefinition.OutputResources[i].ResourceName;
-                var inputName = KerbalLifeSupportSystemPlugin.Instance.LsOutputInputNames[outputName];
+                var outputResource = _dataLifeSupportConsumer.LifeSupportDefinition.OutputResources[i];
                 var scale = KerbalLifeSupportSystemPlugin.Instance.Multiplier.Value;
+                var availableCapacity =
+                    _containerGroup.GetResourceCapacityUnits(_currentProductUnits[i].resourceID) -
+                    _containerGroup.GetResourceStoredUnits(_currentProductUnits[i].resourceID);
 
                 // Remove product from request if container full
                 _currentProductUnits[i].units =
-                    _containerGroup.GetResourceCapacityUnits(_currentProductUnits[i].resourceID) <
-                    _dataLifeSupportConsumer.LifeSupportDefinition.AcceptanceThreshold
+                    availableCapacity <
+                    outputResource.AcceptanceThreshold
                         ? 0.0
-                        : _dataLifeSupportConsumer.LifeSupportDefinition.OutputResources[i].Rate *
+                        : outputResource.Rate *
                           _dataLifeSupportConsumer.numKerbals * scale;
             }
 
             // Ingredients
             for (var i = 0; i < _currentIngredientUnits.Length; ++i)
             {
-                // Find ingredient resource scale setting
+                var inputResource = _dataLifeSupportConsumer.LifeSupportDefinition.InputResources[i];
                 var scale = KerbalLifeSupportSystemPlugin.Instance.Multiplier.Value;
 
                 // Remove ingredient from request if container empty
                 _currentIngredientUnits[i].units =
                     _containerGroup.GetResourceStoredUnits(_currentIngredientUnits[i].resourceID) <
-                    _dataLifeSupportConsumer.LifeSupportDefinition.AcceptanceThreshold
+                    inputResource.AcceptanceThreshold
                         ? 0.0
-                        : _currentIngredientUnits[i].units =
-                            _dataLifeSupportConsumer.LifeSupportDefinition.InputResources[i].Rate *
-                            _dataLifeSupportConsumer.numKerbals * scale;
+                        : inputResource.Rate * _dataLifeSupportConsumer.numKerbals * scale;
             }
         }
 
@@ -145,13 +144,15 @@ namespace KerbalLifeSupportSystem.Modules
         /// <param name="time"></param>
         private void UpdateLastConsumed(double time)
         {
-            foreach (var ingredient in _currentIngredientUnits)
+            for (var i = 0; i < _currentIngredientUnits.Length; ++i)
             {
+                var ingredient = _currentIngredientUnits[i];
+                var inputResource = _dataLifeSupportConsumer.LifeSupportDefinition.InputResources[i];
                 var resourceName = _resourceDB.GetResourceNameFromID(ingredient.resourceID);
 
                 // If resource is not exhausted, set last consumed to given time
                 if (_containerGroup.GetResourceStoredUnits(ingredient.resourceID) >
-                    _dataLifeSupportConsumer.LifeSupportDefinition.AcceptanceThreshold)
+                    inputResource.AcceptanceThreshold)
                     foreach (var kerbal in _kerbalsInSimObject)
                         _dataLifeSupportConsumer.lastConsumed[kerbal.NameKey][resourceName] = time;
             }
@@ -210,8 +211,6 @@ namespace KerbalLifeSupportSystem.Modules
                 // Resource name
                 var outputName = _dataLifeSupportConsumer.LifeSupportDefinition.OutputResources[i].ResourceName;
 
-                // Get consumption scale from corresponding input resource
-                var inputName = KerbalLifeSupportSystemPlugin.Instance.LsOutputInputNames[outputName];
                 var scale = KerbalLifeSupportSystemPlugin.Instance.Multiplier.Value;
 
                 // Setup resource

@@ -15,7 +15,7 @@ MonoBehaviour:
   FirstLoad: 0
   ShowOnStartup: 1
   GameExecutable: KSP2_x64.exe
-  GamePath: C:\KSP\Instances\Redux - Snapshot
+  GamePath: /home/javasabr/Soft/SteamLibrary/steamapps/common/Kerbal Space Program 2
   Is64Bit: 1
   DateTimeFormat: HH:mm:ss:fff
   CreatedDateFormat: MMM/dd HH:mm:ss

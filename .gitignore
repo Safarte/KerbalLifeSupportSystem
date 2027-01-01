@@ -100,3 +100,5 @@ ksp2.catalog
 
 # --- added in this project ---
 .pmlua/
+/KerbalLifeSupportSystem.slnx
+/.vscode/launch.json

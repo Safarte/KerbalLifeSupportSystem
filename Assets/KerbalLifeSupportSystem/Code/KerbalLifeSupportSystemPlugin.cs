@@ -33,7 +33,7 @@ namespace KerbalLifeSupportSystem
         public Dictionary<string, double> LsConsumptionRates { get; set; } = new()
         {
             { "Food", 0.001 / SecondsPerDay },
-            { "Water", 3.0 / SecondsPerDay },
+            { "Water", 0.003 / SecondsPerDay },
             { "Oxygen", 0.001 / SecondsPerDay }
         };
 

@@ -21,6 +21,8 @@ namespace KerbalLifeSupportSystem.UI
     /// </summary>
     internal class LifeSupportMonitorUIController : KerbalMonoBehaviour
     {
+        private const double InfiniteRemainingTime = 1e12;
+
         // GUI Window
         private static VisualElement _container;
 
@@ -237,7 +239,7 @@ namespace KerbalLifeSupportSystem.UI
                 var resourceId = Game.ResourceDefinitionDatabase.GetResourceIDFromName(resource);
                 var stored = containerGroup.GetResourceStoredUnits(resourceId);
 
-                var curTime = data.CurrentCrew > 0 ? stored / curRate : 1e12;
+                var curTime = data.CurrentCrew > 0 ? GetRemainingTime(stored, curRate) : InfiniteRemainingTime;
 
                 // Add resource to notifications tracker if not present
                 if (!_exhaustedNotificationSent[vessel.SimulationObject.GlobalId].ContainsKey(resource))
@@ -249,7 +251,7 @@ namespace KerbalLifeSupportSystem.UI
 
                 // Set the current & max crew resource countdowns
                 data.CurCrewRemainingTimes.Add(curTime);
-                data.MaxCrewRemainingTimes.Add(stored / maxRate);
+                data.MaxCrewRemainingTimes.Add(GetRemainingTime(stored, maxRate));
             }
 
             return data;
@@ -308,8 +310,10 @@ namespace KerbalLifeSupportSystem.UI
                 var stored = GetAssemblyResourceStored(assembly, resource);
 
                 // Set the current & max crew resource countdowns
-                data.CurCrewRemainingTimes.Add(data.CurrentCrew > 0 ? stored / curRate : 1e12);
-                data.MaxCrewRemainingTimes.Add(stored / maxRate);
+                data.CurCrewRemainingTimes.Add(data.CurrentCrew > 0
+                    ? GetRemainingTime(stored, curRate)
+                    : InfiniteRemainingTime);
+                data.MaxCrewRemainingTimes.Add(GetRemainingTime(stored, maxRate));
             }
 
             return data;
@@ -367,6 +371,16 @@ namespace KerbalLifeSupportSystem.UI
                 stored += part.Container.GetResourceStoredUnits(resourceId);
 
             return stored;
+        }
+
+        private static double GetRemainingTime(double stored, double consumptionRate)
+        {
+            if (consumptionRate <= 0.0) return InfiniteRemainingTime;
+
+            var remainingTime = stored / consumptionRate;
+            return !double.IsNaN(remainingTime) && !double.IsInfinity(remainingTime)
+                ? remainingTime
+                : InfiniteRemainingTime;
         }
 
         /// <summary>

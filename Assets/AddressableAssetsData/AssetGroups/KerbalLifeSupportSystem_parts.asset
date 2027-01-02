@@ -44,11 +44,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 0f841cb29ab851c638cadb416fcaf64f
-    m_Address: klss_resource_food_icon.png
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3ebf5f222acb3cd42bf14a2ee8485dc9
     m_Address: klss_composter_2v_short_icon.png
     m_ReadOnly: 0
@@ -166,11 +161,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 34cf8c5d09d60451f86046ce9ef05e56
-    m_Address: klss_resource_oxygen_icon.png
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b996bed5f1de454a9d4d70d4a0fd746
     m_Address: klss_container_2v_oxygen_1x2.json
     m_ReadOnly: 0
@@ -202,11 +192,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c58356dc55ba1674da7820642bc6cb15
     m_Address: klss_container_0v_radial_water_icon.png
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 2fdcd57f4621761e9b02bfd28a8fc206
-    m_Address: klss_resource_water_icon.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

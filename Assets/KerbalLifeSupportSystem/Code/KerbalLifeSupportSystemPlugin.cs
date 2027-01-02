@@ -82,8 +82,7 @@ namespace KerbalLifeSupportSystem
                 new[]
                 {
                     "CR_ICO_Food.png",
-                    "Assets/CommunityResources/Resource Icons/CR_ICO_Food.png",
-                    "klss_resource_food_icon.png"
+                    "Assets/CommunityResources/Resource Icons/CR_ICO_Food.png"
                 }
             },
             {
@@ -91,8 +90,7 @@ namespace KerbalLifeSupportSystem
                 new[]
                 {
                     "CR_ICO_Water.png",
-                    "Assets/CommunityResources/Resource Icons/CR_ICO_Water.png",
-                    "klss_resource_water_icon.png"
+                    "Assets/CommunityResources/Resource Icons/CR_ICO_Water.png"
                 }
             },
             {
@@ -100,8 +98,7 @@ namespace KerbalLifeSupportSystem
                 new[]
                 {
                     "CR_ICO_Oxygen.png",
-                    "Assets/CommunityResources/Resource Icons/CR_ICO_Oxygen.png",
-                    "klss_resource_oxygen_icon.png"
+                    "Assets/CommunityResources/Resource Icons/CR_ICO_Oxygen.png"
                 }
             }
         };
@@ -209,7 +206,7 @@ namespace KerbalLifeSupportSystem
             _resolvedResourceIconAddresses.Clear();
             foreach (var (resourceName, candidates) in LsResourceIconAddressCandidates)
             {
-                var resolved = candidates.FirstOrDefault(_preloadedResourceIconKeys.Contains) ?? candidates[^1];
+                var resolved = candidates.FirstOrDefault(_preloadedResourceIconKeys.Contains) ?? candidates[0];
                 _resolvedResourceIconAddresses[resourceName] = resolved;
             }
         }
@@ -255,7 +252,7 @@ namespace KerbalLifeSupportSystem
             {
                 foreach (var (resourceName, candidates) in LsResourceIconAddressCandidates)
                 {
-                    _resolvedResourceIconAddresses[resourceName] = candidates[^1];
+                    _resolvedResourceIconAddresses[resourceName] = candidates[0];
                 }
             }
 

@@ -1,9 +1,13 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Linq;
 using System.Threading.Tasks;
 using I2.Loc;
 using JetBrains.Annotations;
 using KerbalLifeSupportSystem.UI;
+using KSP.Game;
 using Redux.ExtraModTypes;
 using SpaceWarp2.API.Configuration;
 using SpaceWarp2.API.Configuration.Attributes;
@@ -71,9 +75,42 @@ namespace KerbalLifeSupportSystem
         // UI assets
         private const string LsMonitorUxmlAddress = "Assets/KerbalLifeSupportSystem/UI/LifeSupportMonitor.uxml";
         private const string IconAddress = "Assets/KerbalLifeSupportSystem/UI/icon.png";
+        private static readonly Dictionary<string, string[]> LsResourceIconAddressCandidates = new()
+        {
+            {
+                "Food",
+                new[]
+                {
+                    "CR_ICO_Food.png",
+                    "Assets/CommunityResources/Resource Icons/CR_ICO_Food.png",
+                    "klss_resource_food_icon.png"
+                }
+            },
+            {
+                "Water",
+                new[]
+                {
+                    "CR_ICO_Water.png",
+                    "Assets/CommunityResources/Resource Icons/CR_ICO_Water.png",
+                    "klss_resource_water_icon.png"
+                }
+            },
+            {
+                "Oxygen",
+                new[]
+                {
+                    "CR_ICO_Oxygen.png",
+                    "Assets/CommunityResources/Resource Icons/CR_ICO_Oxygen.png",
+                    "klss_resource_oxygen_icon.png"
+                }
+            }
+        };
         
         private Texture2D _appbarIcon;
         private LifeSupportMonitorUIController _lsMonitorUIController;
+        private readonly List<AsyncOperationHandle<Sprite>> _resourceIconHandles = new();
+        private readonly HashSet<string> _preloadedResourceIconKeys = new();
+        private readonly Dictionary<string, string> _resolvedResourceIconAddresses = new();
 
         // AppBar button IDs
         public const string ToolbarFlightButtonID = "BTN-KLSSMonitor";
@@ -91,15 +128,22 @@ namespace KerbalLifeSupportSystem
 
             var lsMonitorUxmlHandle = Assets.LoadAssetAsync<VisualTreeAsset>(LsMonitorUxmlAddress);
             var appbarIconHandle = Assets.LoadAssetAsync<Texture2D>(IconAddress);
+            var resourceIconHandles = LsResourceIconAddressCandidates.Values
+                .SelectMany(candidates => candidates)
+                .Distinct(StringComparer.Ordinal)
+                .Select(address => (Address: address, Handle: Assets.LoadAssetAsync<Sprite>(address)))
+                .ToArray();
 
             try
             {
-                await Task.WhenAll(lsMonitorUxmlHandle.Task, appbarIconHandle.Task);
+                var pendingTasks = new List<Task> { lsMonitorUxmlHandle.Task, appbarIconHandle.Task };
+                pendingTasks.AddRange(resourceIconHandles.Select(entry => entry.Handle.Task));
+                await Task.WhenAll(pendingTasks);
             }
             catch (Exception e)
             {
                 Debug.LogError(
-                    $"{ModName}: An exception occurred while loading UI assets."
+                    $"{ModName}: An exception occurred while loading UI assets/resource icons."
                 );
                 Debug.LogException(e);
                 return;
@@ -145,11 +189,36 @@ namespace KerbalLifeSupportSystem
                 return;
             }
             _appbarIcon = appbarIconHandle.Result;
+
+            _resourceIconHandles.Clear();
+            _preloadedResourceIconKeys.Clear();
+            foreach (var handle in resourceIconHandles)
+            {
+                if (handle.Handle.Status != AsyncOperationStatus.Succeeded)
+                {
+                    Debug.LogError(
+                        $"{ModName}: Failed to preload resource icon '{handle.Address}'. Status: {handle.Handle.Status}. Exception: {handle.Handle.OperationException}"
+                    );
+                    continue;
+                }
+
+                _resourceIconHandles.Add(handle.Handle);
+                _preloadedResourceIconKeys.Add(handle.Address);
+            }
+
+            _resolvedResourceIconAddresses.Clear();
+            foreach (var (resourceName, candidates) in LsResourceIconAddressCandidates)
+            {
+                var resolved = candidates.FirstOrDefault(_preloadedResourceIconKeys.Contains) ?? candidates[^1];
+                _resolvedResourceIconAddresses[resourceName] = resolved;
+            }
         }
 
         public override void OnCampaignLoaded()
         {
             base.OnCampaignLoaded();
+
+            EnsureResourceDefinitions();
             
             Appbar.RegisterOABAppButton(
                 new LocalizedString("KLSS/UI/AppBar/Title"),
@@ -171,6 +240,102 @@ namespace KerbalLifeSupportSystem
             
             Appbar.Unregister(ToolbarOabButtonID);
             Appbar.Unregister(ToolbarFlightButtonID);
+        }
+
+        private void EnsureResourceDefinitions()
+        {
+            var resourceDb = GameManager.Instance?.Game?.ResourceDefinitionDatabase;
+            if (resourceDb == null)
+            {
+                Debug.LogWarning($"{ModName}: resource database unavailable, cannot patch LS resource definitions.");
+                return;
+            }
+
+            if (_resolvedResourceIconAddresses.Count == 0)
+            {
+                foreach (var (resourceName, candidates) in LsResourceIconAddressCandidates)
+                {
+                    _resolvedResourceIconAddresses[resourceName] = candidates[^1];
+                }
+            }
+
+            var definitionDataType = Type.GetType("KSP.Sim.ResourceSystem.ResourceDefinitionData, Ksp2Redux");
+            var iconField = definitionDataType?.GetField("resourceIconAssetAddress",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (iconField == null)
+            {
+                Debug.LogWarning($"{ModName}: resource icon field not found, cannot patch LS resource definitions.");
+                return;
+            }
+
+            foreach (var (resourceName, iconAddress) in _resolvedResourceIconAddresses)
+            {
+                var resourceId = resourceDb.GetResourceIDFromName(resourceName);
+                var definitionData = resourceDb.GetDefinitionData(resourceId);
+
+                if (definitionData == null)
+                {
+                    Debug.LogWarning($"{ModName}: resource '{resourceName}' not found, cannot assign icon.");
+                    continue;
+                }
+
+                iconField.SetValue(definitionData, iconAddress);
+
+                if (!TryUpdateDefinitionWrapper(resourceDb, resourceName, iconAddress))
+                    Debug.LogWarning($"{ModName}: failed to patch visibility/icon for resource '{resourceName}'.");
+            }
+        }
+
+        private static bool TryUpdateDefinitionWrapper(object resourceDb, string resourceName, string iconAddress)
+        {
+            const BindingFlags allInstanceBindings = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+            var dbType = resourceDb.GetType();
+            var wrappersField = dbType.GetField("_resourceDefinitionWrappers", allInstanceBindings);
+            if (wrappersField?.GetValue(resourceDb) is not IList wrappers) return false;
+
+            var modified = false;
+            for (var i = 0; i < wrappers.Count; i++)
+            {
+                var wrapper = wrappers[i];
+                var wrapperType = wrapper.GetType();
+
+                var definitionNameField = wrapperType.GetField("definitionName", allInstanceBindings);
+                var definitionName = definitionNameField?.GetValue(wrapper) as string;
+                if (!string.Equals(definitionName, resourceName, StringComparison.OrdinalIgnoreCase)) continue;
+
+                var originalDefinitionField = wrapperType.GetField("originalResourceDefinition", allInstanceBindings);
+                var nullableDefinition = originalDefinitionField?.GetValue(wrapper);
+                if (nullableDefinition == null) continue;
+
+                var nullableDefinitionType = nullableDefinition.GetType();
+                var hasValue = nullableDefinitionType.GetProperty("HasValue", allInstanceBindings)?.GetValue(nullableDefinition) as bool?;
+                if (hasValue != true) continue;
+
+                var definitionValue = nullableDefinitionType.GetProperty("Value", allInstanceBindings)?.GetValue(nullableDefinition);
+                if (definitionValue == null) continue;
+
+                var definitionType = definitionValue.GetType();
+                var iconField = definitionType.GetField("resourceIconAssetAddress", allInstanceBindings);
+                var isVisibleField = definitionType.GetField("isVisible", allInstanceBindings);
+                var isTweakableField = definitionType.GetField("isTweakable", allInstanceBindings);
+                if (iconField == null || isVisibleField == null || isTweakableField == null) continue;
+
+                iconField.SetValue(definitionValue, iconAddress);
+                isVisibleField.SetValue(definitionValue, true);
+                isTweakableField.SetValue(definitionValue, true);
+                var updatedNullable = Activator.CreateInstance(nullableDefinitionType, definitionValue);
+                originalDefinitionField?.SetValue(wrapper, updatedNullable);
+
+                if (wrapperType.IsValueType) wrappers[i] = wrapper;
+                modified = true;
+            }
+
+            if (!modified) return false;
+
+            dbType.GetMethod("UpdateCacheIfDirty", allInstanceBindings)?.Invoke(resourceDb, new object[] { true });
+            dbType.GetMethod("FreezeAndCacheDefinitionValues", allInstanceBindings)?.Invoke(resourceDb, null);
+            return true;
         }
     }
 }

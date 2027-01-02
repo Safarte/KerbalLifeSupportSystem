@@ -16,7 +16,7 @@ MonoBehaviour:
   name: Kerbal Life-Support System
   author: Safarte
   description: Kerbals need their Snacks.
-  version: 0.8.1
+  version: 0.8.2
   versionCheck: https://raw.githubusercontent.com/Safarte/KerbalLifeSupportSystem/refs/heads/main/Assets/KerbalLifeSupportSystem/swinfo.json
   minKsp2Version: 0.2.9
   maxKsp2Version: '*'
